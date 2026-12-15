@@ -29,6 +29,9 @@ const formField = (label, control) =>
   `<label class="field"><span class="field-label">${label}</span>${control}</label>`;
 const textField = (name, label, placeholder, attrs = "") =>
   formField(label, `<input class="control" name="${name}" placeholder="${escapeHtml(placeholder)}" ${attrs}>`);
+const dateField = (name, label) => formField(label,
+  `<span class="work-date"><input class="control is-empty" name="${name}" type="date">
+    <span class="date-placeholder" aria-hidden="true">选择日期</span></span>`);
 const button = (label, action, id = "", variant = "", isLink = false) =>
   `<button type="button" class="${isLink ? "action-btn" : "btn"} ${variant}" data-act="${action}" data-id="${escapeHtml(id)}">${label}</button>`;
 const row = (cells, hasActions = true) => `<tr>${cells.map((cell, index) => `<td${hasActions && index === cells.length - 1 ? ' class="cell-actions"' : ""}>${cell}</td>`).join("")}</tr>`;
@@ -119,8 +122,8 @@ const WORK_PAGES = {
       ["employee", "代表工号", "输入代表工号"],
       ["name", "代表姓名", "输入姓名关键词"],
       ["phone", "代表手机号", "输入完整手机号", 'type="tel" inputmode="numeric" maxlength="11"'],
-      ["start", "离职起始日期", "", 'type="date"'],
-      ["end", "离职结束日期", "", 'type="date"'],
+      ["start", "离职起始日期"],
+      ["end", "离职结束日期"],
     ],
     columns: ["代表工号", "姓名", "手机号", "离职时间", "账号关闭时间", "在职状态", "账号状态"],
   },
@@ -140,7 +143,8 @@ function operationsContent(page) {
       <section class="panel filter-panel" aria-label="搜索筛选">
         <div class="panel-title">${config.icons.filter}<h2>搜索筛选</h2></div>
         <form class="work-filters" data-filters>
-          ${outline.filters.map((parameters) => textField(...parameters)).join("")}
+          ${outline.filters.map(([name, label, placeholder, attrs]) =>
+            placeholder === undefined ? dateField(name, label) : textField(name, label, placeholder, attrs)).join("")}
           <div class="filter-actions"><button class="btn" data-reset type="button">重置</button><button class="btn primary" type="submit">${config.icons.search}查询</button></div>
           ${page === "departures" ? '<p class="filter-error" data-date-error role="alert" hidden>结束日期应晚于或等于开始日期。</p>' : ""}
         </form>
@@ -247,6 +251,10 @@ function mountOperations(root, page, exactRep, clearExactRep) {
   const tbody = root.querySelector("[data-records]");
   const pager = root.querySelector("[data-pager]");
   const dateError = root.querySelector("[data-date-error]");
+  const dateInputs = [...filters.querySelectorAll('input[type="date"]')];
+  const syncDates = () => {
+    for (const input of dateInputs) input.classList.toggle("is-empty", !input.value);
+  };
   const initialFilters = exactRep ? { employee: exactRep, exactEmployee: exactRep } : {};
   const state = { type: "oral", filters: initialFilters, page: 1, work: initialWorkbench, revision: 0, reps: [], doctors: [] };
   if (exactRep) filters.elements.employee.value = exactRep;
@@ -345,7 +353,10 @@ function mountOperations(root, page, exactRep, clearExactRep) {
     clearExactRep();
     render();
   });
-  filters.addEventListener("input", () => { if (dateError) dateError.hidden = true; });
+  filters.addEventListener("input", () => {
+    syncDates();
+    if (dateError) dateError.hidden = true;
+  });
 
   function setBusy(value) {
     busy = value;
@@ -636,6 +647,7 @@ function mountOperations(root, page, exactRep, clearExactRep) {
     }
     if (event.target.closest("[data-reset]")) {
       filters.reset();
+      syncDates();
       if (dateError) dateError.hidden = true;
       state.filters = {};
       state.page = 1;

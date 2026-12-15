@@ -357,6 +357,11 @@ select.control {
 .departures-table { min-width: 700px; }
 .departures-table th:last-child { text-align: left; }
 .work-filters .filter-error { flex-basis: 100%; }
+.work-date { position: relative; display: block; }
+.work-date input.is-empty:not(:focus) { color: transparent; }
+.work-date input.is-empty:not(:focus)::-webkit-date-and-time-value { color: transparent; }
+.work-date input.is-empty:not(:focus) + .date-placeholder { display: block; top: 10px; left: 10px; }
+
 .work-title { display: block; min-width: 105px; max-width: 260px; font-weight: 610; color: var(--ink); overflow-wrap: anywhere; }
 .work-title.work-secondary { font-weight: 500; color: var(--normal); max-width: 190px; }
 .row-secondary { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
