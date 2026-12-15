@@ -3,19 +3,30 @@
 const app = document.querySelector("#app");
 const navigation = [...document.querySelectorAll(".nav-link")];
 const breadcrumb = document.querySelector("#current-view-title");
+const defaultPage = "doctors";
 let route;
 
 function routeFromUrl(url) {
-  const rep = url.searchParams.get("rep") || "";
   const selected = url.searchParams.get("view");
-  const page = !rep && Object.hasOwn(config.titles, selected) ? selected : "representatives";
-  return { page, rep };
+  const rep = url.searchParams.get("rep")?.trim() || "";
+  if (rep && (!selected || selected === "relationships" || selected === "representatives")) {
+    return { page: "relationships", rep };
+  }
+  return { page: Object.hasOwn(config.titles, selected) ? selected : defaultPage, rep: "" };
 }
 
-function showAccountView(next, fromNavigation = false) {
+function urlForRoute({ page, rep }) {
+  const url = new URL(location.href);
+  url.searchParams.delete("view");
+  url.searchParams.delete("rep");
+  if (page !== defaultPage) url.searchParams.set("view", page);
+  if (rep) url.searchParams.set("rep", rep);
+  return url;
+}
+
+function showView(next, fromNavigation = false) {
   route = next;
   const title = config.titles[next.page];
-  const template = document.querySelector(`#view-${next.page}`);
   app.querySelector("dialog[open]")?.close();
   document.body.classList.remove("modal-open");
   app.replaceChildren();
@@ -25,32 +36,22 @@ function showAccountView(next, fromNavigation = false) {
     if (routeFromUrl(new URL(link.href)).page === next.page) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  if (template) {
-    app.append(template.content.cloneNode(true));
-    const content = app.firstElementChild;
-    mountAccountView(content, { ...config, page: next.page }, next.rep, () => {
-      if (!route.rep || !content.isConnected) return;
-      route = { page: next.page, rep: "" };
-      history.replaceState(route, "", urlForRoute(route));
-    });
+  if (next.page === defaultPage) {
+    app.append(document.querySelector("#view-doctors").content.cloneNode(true));
+    mountDoctorView(app.firstElementChild);
   } else {
     const content = document.createElement("div");
     app.append(content);
-    mountOperations(content, next.page);
+    mountOperations(content, next.page, next.rep, () => {
+      if (!route.rep || !content.isConnected) return;
+      route = { ...route, rep: "" };
+      history.replaceState(route, "", urlForRoute(route));
+    });
   }
   if (fromNavigation) {
     window.scrollTo(0, 0);
     app.querySelector("h1").focus({ preventScroll: true });
   }
-}
-
-function urlForRoute({ page, rep }) {
-  const url = new URL(location.href);
-  url.searchParams.delete("view");
-  url.searchParams.delete("rep");
-  if (rep) url.searchParams.set("rep", rep);
-  else if (page !== "representatives") url.searchParams.set("view", page);
-  return url;
 }
 
 document.addEventListener("click", (event) => {
@@ -60,11 +61,11 @@ document.addEventListener("click", (event) => {
   const next = routeFromUrl(new URL(link.href));
   if (route.page === next.page && route.rep === next.rep) return;
   history.pushState(next, "", urlForRoute(next));
-  showAccountView(next, true);
+  showView(next, true);
 });
 window.addEventListener("popstate", () => {
-  showAccountView(routeFromUrl(new URL(location.href)), true);
+  showView(routeFromUrl(new URL(location.href)), true);
 });
 const initialPage = routeFromUrl(new URL(location.href));
-history.replaceState(initialPage, "", location.href);
-showAccountView(initialPage);
+history.replaceState(initialPage, "", urlForRoute(initialPage));
+showView(initialPage);

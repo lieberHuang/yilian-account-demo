@@ -20,7 +20,6 @@ const GENERATION_MS = 6000;
 const waitingFor = (state, milliseconds, changedAt = now()) => ({
   state, changedAt, nextAt: Date.now() + milliseconds,
 });
-const tone = (label, color) => `<span class="status ${color}">${escapeHtml(label)}</span>`;
 const videoStatus = (state) => tone(...VIDEO_STATES[state]);
 const titleCase = (value) => String(value ?? "").trim().toLocaleLowerCase("zh-CN");
 const includes = (value, query) => titleCase(value).includes(titleCase(query));
@@ -32,7 +31,7 @@ const textField = (name, label, placeholder, attrs = "") =>
   formField(label, `<input class="control" name="${name}" placeholder="${escapeHtml(placeholder)}" ${attrs}>`);
 const button = (label, action, id = "", variant = "", isLink = false) =>
   `<button type="button" class="${isLink ? "action-btn" : "btn"} ${variant}" data-act="${action}" data-id="${escapeHtml(id)}">${label}</button>`;
-const row = (cells) => `<tr>${cells.map((cell, index) => `<td${index === cells.length - 1 ? ' class="cell-actions"' : ""}>${cell}</td>`).join("")}</tr>`;
+const row = (cells, hasActions = true) => `<tr>${cells.map((cell, index) => `<td${hasActions && index === cells.length - 1 ? ' class="cell-actions"' : ""}>${cell}</td>`).join("")}</tr>`;
 
 function makeOrder(script, repId, serial, at = now()) {
   return {
@@ -70,6 +69,19 @@ function seedWorkbench() {
 }
 
 const initialWorkbench = seedWorkbench();
+const seededDepartures = new Map(demoRecords("representatives").filter(({ closedAt }) => closedAt)
+  .map((record) => [record.id, record]));
+
+function departuresFor(representatives) {
+  return representatives.flatMap((record) => {
+    if (record.employment !== "离职") return [];
+    const seed = seededDepartures.get(record.id);
+    const original = seed?.phone === record.phone && seed.created === record.created ? seed : {};
+    const closedAt = record.closedAt ?? original.closedAt;
+    const accountClosed = record.accountClosed ?? Boolean(closedAt);
+    return accountClosed ? [{ ...record, leftAt: record.leftAt ?? original.leftAt, closedAt }] : [];
+  });
+}
 
 function reactToTime(workbench, repsById) {
   const currentTime = Date.now();
@@ -101,23 +113,36 @@ const WORK_PAGES = {
     filters: [["employee", "代表工号", "输入代表工号"], ["phone", "代表手机号", "输入完整手机号", 'type="tel" inputmode="numeric" maxlength="11"']],
     columns: ["代表工号", "创建时间", "当前状态", "关联医生情况", "已生成口播", "已生成情景剧", "操作"],
   },
+  departures: {
+    description: "查询已离职且账号已关闭的代表。",
+    filters: [
+      ["employee", "代表工号", "输入代表工号"],
+      ["name", "代表姓名", "输入姓名关键词"],
+      ["phone", "代表手机号", "输入完整手机号", 'type="tel" inputmode="numeric" maxlength="11"'],
+      ["start", "离职起始日期", "", 'type="date"'],
+      ["end", "离职结束日期", "", 'type="date"'],
+    ],
+    columns: ["代表工号", "姓名", "手机号", "离职时间", "账号关闭时间", "在职状态", "账号状态"],
+  },
 };
 
 function operationsContent(page) {
   const outline = WORK_PAGES[page];
+  const hasTabs = page === "videos" || page === "scripts";
   const tabs = Object.entries(VIDEO_TYPES).map(([type, label]) => `<button class="work-tab" id="tab-${type}" role="tab" type="button" data-type="${type}" aria-controls="work-panel">${label}</button>`).join("");
   return `<main class="content work-view" aria-busy="true">
     <div class="heading">
       <div><h1 tabindex="-1">${config.titles[page]}</h1><p>${outline.description}</p></div>
       <div data-primary></div>
     </div>
-    ${page !== "relationships" ? `<div class="work-tabs" role="tablist" aria-label="视频类型">${tabs}</div>` : ""}
-    <div id="work-panel"${page === "relationships" ? "" : ' role="tabpanel" aria-labelledby="tab-oral"'}>
+    ${hasTabs ? `<div class="work-tabs" role="tablist" aria-label="视频类型">${tabs}</div>` : ""}
+    <div id="work-panel"${hasTabs ? ' role="tabpanel" aria-labelledby="tab-oral"' : ""}>
       <section class="panel filter-panel" aria-label="搜索筛选">
         <div class="panel-title">${config.icons.filter}<h2>搜索筛选</h2></div>
         <form class="work-filters" data-filters>
           ${outline.filters.map((parameters) => textField(...parameters)).join("")}
           <div class="filter-actions"><button class="btn" data-reset type="button">重置</button><button class="btn primary" type="submit">${config.icons.search}查询</button></div>
+          ${page === "departures" ? '<p class="filter-error" data-date-error role="alert" hidden>结束日期应晚于或等于开始日期。</p>' : ""}
         </form>
       </section>
       <section class="panel" aria-labelledby="list-title">
@@ -164,12 +189,25 @@ function relationshipRow(rep, doctors, orders) {
   const count = doctors.filter(({ reps }) => reps.includes(rep.id)).length;
   const completed = orders.filter(({ repId, state }) => repId === rep.id && state === "completed");
   return row([
-    repChip(rep.id), timestamp(rep.created), tone(rep.employment, rep.employment === "在职" ? "success" : "muted"),
+    cellCode(rep.id), timestamp(rep.created), tone(rep.employment, rep.employment === "在职" ? "success" : "muted"),
     `<span class="number">${count} 位</span>`,
     `<span class="number">${completed.filter(({ type }) => type === "oral").length} 条</span>`,
     `<span class="number">${completed.filter(({ type }) => type === "drama").length} 条</span>`,
     button("查看", "relationship", rep.id, "", true),
   ]);
+}
+
+function departureRow(rep) {
+  const recordedTime = (time) => time ? timestamp(time) : '<span class="cell-empty">未记录</span>';
+  return row([
+    cellCode(rep.id),
+    escapeHtml(rep.name),
+    `<span class="number">${escapeHtml(rep.phone)}</span>`,
+    recordedTime(rep.leftAt),
+    recordedTime(rep.closedAt),
+    tone("离职", "muted"),
+    tone("已关闭", "red"),
+  ], false);
 }
 
 function renderMedia(sample, label) {
@@ -201,15 +239,18 @@ function renderPager(pager, current, total) {
     + control(current + 1, "下一页", config.icons.forward, current === total);
 }
 
-function mountOperations(root, page) {
+function mountOperations(root, page, exactRep, clearExactRep) {
   root.innerHTML = operationsContent(page);
   const view = root.querySelector(".work-view");
   const primary = root.querySelector("[data-primary]");
   const filters = root.querySelector("[data-filters]");
   const tbody = root.querySelector("[data-records]");
   const pager = root.querySelector("[data-pager]");
-  const state = { type: "oral", filters: {}, page: 1, work: initialWorkbench, revision: 0, reps: [], doctors: [] };
-  const storePromise = createStore(WORKBENCH_KEY);
+  const dateError = root.querySelector("[data-date-error]");
+  const initialFilters = exactRep ? { employee: exactRep, exactEmployee: exactRep } : {};
+  const state = { type: "oral", filters: initialFilters, page: 1, work: initialWorkbench, revision: 0, reps: [], doctors: [] };
+  if (exactRep) filters.elements.employee.value = exactRep;
+  const storePromise = page === "departures" ? null : createStore(WORKBENCH_KEY);
   const pageSize = 8;
   let store;
   let busy = false;
@@ -230,7 +271,7 @@ function mountOperations(root, page) {
   };
 
   function recordsForView() {
-    const { title, script, employee, name, phone } = state.filters;
+    const { title, script, employee, exactEmployee, name, phone, start, end } = state.filters;
     switch (page) {
       case "videos":
         return state.work.orders.filter((order) => order.type === state.type && includes(order.title, title)
@@ -239,8 +280,15 @@ function mountOperations(root, page) {
       case "scripts":
         return state.work.scripts.filter((item) => item.type === state.type && includes(item.name, name))
           .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt) || b.id.localeCompare(a.id));
+      case "departures":
+        return departuresFor(state.reps).filter((rep) => {
+          const day = rep.leftAt?.slice(0, 10);
+          const dateMatches = (!start && !end) || Boolean(day && (!start || day >= start) && (!end || day <= end));
+          return dateMatches && includes(rep.id, employee) && includes(rep.name, name) && (!phone || rep.phone === phone.trim());
+        }).sort((a, b) => (b.leftAt || "").localeCompare(a.leftAt || "") || a.id.localeCompare(b.id));
       default:
-        return state.reps.filter((rep) => includes(rep.id, employee) && (!phone || rep.phone === phone.trim()));
+        return state.reps.filter((rep) => (exactEmployee ? rep.id === exactEmployee : includes(rep.id, employee))
+          && (!phone || rep.phone === phone.trim()));
     }
   }
 
@@ -255,7 +303,7 @@ function mountOperations(root, page) {
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
     });
-    if (page !== "relationships") root.querySelector("#work-panel").setAttribute("aria-labelledby", `tab-${state.type}`);
+    if (page === "videos" || page === "scripts") root.querySelector("#work-panel").setAttribute("aria-labelledby", `tab-${state.type}`);
     const items = recordsForView();
     const pages = Math.max(1, Math.ceil(items.length / pageSize));
     state.page = Math.min(state.page, pages);
@@ -264,6 +312,7 @@ function mountOperations(root, page) {
     const output = itemsOnPage.map((item) => {
       if (page === "videos") return videoRow(item);
       if (page === "scripts") return scriptRow(item, state.work.orders);
+      if (page === "departures") return departureRow(item);
       return relationshipRow(item, state.doctors, state.work.orders);
     });
     const cols = WORK_PAGES[page].columns.length;
@@ -284,10 +333,19 @@ function mountOperations(root, page) {
   filters.addEventListener("submit", (event) => {
     event.preventDefault();
     if (!ready) return;
-    state.filters = Object.fromEntries(new FormData(filters));
+    const values = Object.fromEntries(new FormData(filters));
+    if (dateError && values.start && values.end && values.start > values.end) {
+      dateError.hidden = false;
+      filters.elements.end.focus();
+      return;
+    }
+    if (dateError) dateError.hidden = true;
+    state.filters = values;
     state.page = 1;
+    clearExactRep();
     render();
   });
+  filters.addEventListener("input", () => { if (dateError) dateError.hidden = true; });
 
   function setBusy(value) {
     busy = value;
@@ -578,8 +636,10 @@ function mountOperations(root, page) {
     }
     if (event.target.closest("[data-reset]")) {
       filters.reset();
+      if (dateError) dateError.hidden = true;
       state.filters = {};
       state.page = 1;
+      clearExactRep();
       render();
     }
   });
@@ -632,7 +692,7 @@ function mountOperations(root, page) {
     }
   }
 
-  const ticker = setInterval(() => {
+  const ticker = page === "departures" ? null : setInterval(() => {
     if (!view.isConnected) clearInterval(ticker);
     else if (ready) reconcile();
   }, 1000);
@@ -640,11 +700,15 @@ function mountOperations(root, page) {
   async function init() {
     try {
       store = await storePromise;
-      const [saved, reps, doctors] = await Promise.all([workData(), readCollection("representatives"), readCollection("doctors")]);
+      const [saved, reps, doctors] = await Promise.all([
+        workData(),
+        readCollection("representatives"),
+        page === "relationships" ? readCollection("doctors") : null,
+      ]);
       if (!view.isConnected) return;
       updateWork(saved);
       state.reps = reps.records;
-      state.doctors = doctors.records;
+      if (doctors) state.doctors = doctors.records;
       if (store && !saved) {
         const conflict = await store.set(state.work, 0);
         if (conflict) updateWork(conflict);
@@ -653,7 +717,7 @@ function mountOperations(root, page) {
       ready = true;
       view.removeAttribute("aria-busy");
       render();
-      if (!store) overlay.notify("浏览器本地保存不可用，工单更改仅在当前页面有效。");
+      if (storePromise && !store) overlay.notify("浏览器本地保存不可用，工单更改仅在当前页面有效。");
     } catch {
       if (!view.isConnected) return;
       view.removeAttribute("aria-busy");

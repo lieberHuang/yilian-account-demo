@@ -2,17 +2,14 @@
 
 const config = {
   "titles": {
-    "representatives": "代表账号管理",
     "doctors": "医生账号管理",
     "videos": "视频工单",
     "scripts": "脚本维护",
-    "relationships": "代表医生关系维护"
+    "relationships": "代表医生关系维护",
+    "departures": "代表变动记录"
   },
-  "samplePhoto": "assets/representative.jpg",
-  "sampleAudio": "assets/representative.m4a",
   "icons": {
     "brand": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2.6 20 7.2v9.6l-8 4.6-8-4.6V7.2z\"/><path d=\"M8.5 12h7m-3.5-3.5v7\"/></svg>",
-    "representative": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"8.5\" cy=\"10.5\" r=\"1.5\"/><path d=\"M6 15c.4-2 4.6-2 5 0m3-4h4m-4 4h4\"/></svg>",
     "doctor": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 3v5a4 4 0 0 0 8 0V3M3 3h4m4 0h4m-6 9v2a5 5 0 0 0 10 0v-2\"/><circle cx=\"19\" cy=\"10\" r=\"2\"/></svg>",
     "forward": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 6 6 6-6 6\"/></svg>",
     "back": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m15 6-6 6 6 6\"/></svg>",
@@ -30,8 +27,6 @@ const config = {
     "calendar": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18\"/></svg>",
     "close": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg>",
     "check": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12 4 4L19 6\"/></svg>",
-    "photo": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8\" cy=\"9\" r=\"1.5\"/><path d=\"m21 15-5-5-8 8\"/></svg>",
-    "sound": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6\"/></svg>",
     "script": "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"4\" width=\"13\" height=\"17\" rx=\"2\"/><path d=\"M9 4V3h7v1m-6 6h5m-5 4h5m-5 4h2M3 8v9\"/></svg>"
   }
 };
@@ -39,16 +34,16 @@ const config = {
 let database;
 
 const representativeSeeds = [
-  ["DB-26118", "13900000118", "陈思雨", "2026-12-02 10:35", "2026-12-02 15:20", "2026-12-02 11:12", "在职", "已签署CA", "材料待审核", true],
-  ["DB-26117", "13900000117", "林浩然", "2026-12-01 14:22", "2026-12-02 09:46", "2026-12-01 14:41", "在职", "已签署CA", "已生成", true],
-  ["DB-26116", "13900000116", "周晓雯", "2026-11-30 09:18", "2026-12-01 16:32", "2026-11-30 10:03", "在职", "已签署CA", "待生成", true],
-  ["DB-26115", "13900000115", "徐文静", "2026-11-28 15:41", "2026-11-30 14:08", "2026-11-28 16:38", "离职", "已签署CA", "已驳回待重新上传", true],
-  ["DB-26114", "13900000114", "赵子昂", "2026-11-27 11:06", "2026-11-27 11:06", "2026-11-27 16:55", "在职", "未上传材料", "未生成", true],
-  ["DB-26113", "13900000113", "谢安琪", "2026-11-26 13:45", "2026-11-30 11:32", "2026-11-26 15:01", "在职", "已签署CA", "材料待审核", true],
-  ["DB-26112", "13900000112", "唐景明", "2026-11-25 09:30", "2026-11-26 15:00", "2026-11-25 11:50", "离职", "已签署CA", "已生成", true],
-  ["DB-26111", "13900000111", "王若琳", "2026-11-24 10:08", "2026-11-24 10:08", "2026-11-24 10:08", "在职", "未激活", "未生成", false],
-  ["DB-26110", "13900000110", "何嘉敏", "2026-11-23 15:36", "2026-11-26 10:12", "2026-11-23 16:08", "在职", "已签署CA", "材料待审核", true],
-  ["DB-26109", "13900000109", "许庭远", "2026-11-21 08:55", "2026-11-24 16:12", "2026-11-21 09:46", "在职", "已签署CA", "已生成", true],
+  ["DB-26118", "13900000118", "陈思雨", "2026-12-02 10:35", "在职", "材料待审核"],
+  ["DB-26117", "13900000117", "林浩然", "2026-12-01 14:22", "在职", "已生成"],
+  ["DB-26116", "13900000116", "周晓雯", "2026-11-30 09:18", "在职", "待生成"],
+  ["DB-26115", "13900000115", "徐文静", "2026-11-28 15:41", "离职", "已驳回待重新上传", "2026-12-03 16:20", "2026-12-03 16:25"],
+  ["DB-26114", "13900000114", "赵子昂", "2026-11-27 11:06", "在职", "未生成"],
+  ["DB-26113", "13900000113", "谢安琪", "2026-11-26 13:45", "在职", "材料待审核"],
+  ["DB-26112", "13900000112", "唐景明", "2026-11-25 09:30", "离职", "已生成", "2026-12-07 09:12", "2026-12-07 09:15"],
+  ["DB-26111", "13900000111", "王若琳", "2026-11-24 10:08", "在职", "未生成"],
+  ["DB-26110", "13900000110", "何嘉敏", "2026-11-23 15:36", "在职", "材料待审核"],
+  ["DB-26109", "13900000109", "许庭远", "2026-11-21 08:55", "在职", "已生成"],
 ];
 
 const doctorSeeds = [
@@ -67,13 +62,8 @@ function demoRecords(page) {
     return doctorSeeds.map(([phone, created, notes, reps, enabled]) =>
       ({ id: phone, phone, created, notes, reps, enabled }));
   }
-  return representativeSeeds.map(([id, phone, name, created, digitalAt, accountAt, employment, account, digital, archived]) => {
-    const material = digital === "未生成" ? {} : {
-      photo: { sample: true, name: "示例照片.jpg" },
-      audio: { sample: true, name: "示例录音.m4a" },
-    };
-    return { id, phone, name, created, digitalAt, accountAt, employment, account, digital, archived, material };
-  });
+  return representativeSeeds.map(([id, phone, name, created, employment, digital, leftAt, closedAt]) =>
+    ({ id, phone, name, created, employment, digital, leftAt, closedAt }));
 }
 
 async function createStore(page) {
@@ -150,8 +140,9 @@ function timestamp(value) {
   return `<time class="timestamp number" datetime="${escapeHtml(date)}T${escapeHtml(time)}+08:00"><span>${escapeHtml(date)}</span><small>${escapeHtml(time)}</small></time>`;
 }
 
+const tone = (label, color) => `<span class="status ${color}">${escapeHtml(label)}</span>`;
 const OTHER_EMPTY = '<span class="cell-empty">—</span>';
-const repChip = (id) => `<a class="rep-chip" href="?rep=${encodeURIComponent(id)}">${escapeHtml(id)}</a>`;
+const repChip = (id) => `<a class="rep-chip" href="?view=relationships&rep=${encodeURIComponent(id)}" title="查看代表关联关系">${escapeHtml(id)}</a>`;
 const cancelButton = '<button class="btn" type="button" data-close>取消</button>';
 const doneButton = '<button class="btn primary" type="button" data-close>完成</button>';
 const submitButton = (label, style = "primary") => `<button class="btn ${style}" type="submit">${escapeHtml(label)}</button>`;
